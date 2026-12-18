@@ -42,15 +42,29 @@ The UI follows a **Precision Energy Instrument** direction (see [`DESIGN.md`](DE
 
 ## Screenshots
 
-Captured with Paparazzi and on-device tests. Replace the `docs/screenshots/` set when you refresh marketing shots from a phone.
+These images are copied from the [Paparazzi](app/src/test/java/io/github/annusshahzad/solarx/ui/ScreenshotTest.kt) golden files for release **1.3.0** (Precision Energy Instrument). CI keeps them in sync with the composables.
 
-| Dashboard | Details | Settings |
+### Home (energy flow)
+
+| Exporting, dark | Exporting, light | Grid import, light |
 | --- | --- | --- |
-| ![Dashboard with the grid alert banner, dark theme](docs/screenshots/dashboard-alert-dark.png) | ![Details tab, dark theme](docs/screenshots/details-dark.png) | ![Settings tab, dark theme](docs/screenshots/settings-dark.png) |
-| **Dashboard, light theme** | **Connect, light theme** | **Connect, dark theme** |
-| ![Dashboard, light theme](docs/screenshots/dashboard-light.png) | ![Connection screen, light theme](docs/screenshots/login-light.png) | ![Connection screen, dark theme](docs/screenshots/login-dark.png) |
+| ![Home tab exporting, dark theme](docs/screenshots/home-exporting-dark.png) | ![Home tab exporting, light theme](docs/screenshots/home-exporting-light.png) | ![Home tab grid import sample, light theme](docs/screenshots/home-grid-import-light.png) |
 
-Every screen also has a [Paparazzi screenshot test](app/src/test/java/io/github/annusshahzad/solarx/ui/ScreenshotTest.kt), so layout changes are caught in CI.
+### History
+
+| Power curve, dark | Power curve, light | Daily yield, light |
+| --- | --- | --- |
+| ![History power curve, dark theme](docs/screenshots/history-power-dark.png) | ![History power curve, light theme](docs/screenshots/history-power-light.png) | ![History daily bars, light theme](docs/screenshots/history-daily-light.png) |
+
+### Details and settings
+
+| Details, dark | Details, light | Settings, dark |
+| --- | --- | --- |
+| ![Details telemetry, dark theme](docs/screenshots/details-dark.png) | ![Details telemetry, light theme](docs/screenshots/details-light.png) | ![Settings, dark theme](docs/screenshots/settings-dark.png) |
+
+| Settings, light | Connect, light | Connect, dark |
+| --- | --- | --- |
+| ![Settings, light theme](docs/screenshots/settings-light.png) | ![LAN setup, light theme](docs/screenshots/login-light.png) | ![LAN setup, dark theme](docs/screenshots/login-dark.png) |
 
 ## Tech stack
 

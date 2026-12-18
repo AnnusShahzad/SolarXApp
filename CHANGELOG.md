@@ -24,7 +24,7 @@ Precision Energy Instrument redesign, richer local protocols, History tab, typed
 - Login, Dashboard, Details, and Settings redesigned as flat instrument panels (no sky gradients, frosted glass, nested yield cards, or colored left stripes).
 - Polling cadence is stored in milliseconds; legacy second-based preferences migrate automatically.
 - Settings copy and layout updated for monitoring, appearance, connected inverter, and data actions.
-- README architecture and feature tables updated for History, battery flow, theme mode, and alerts.
+- README architecture, feature tables, and `docs/screenshots/` marketing images updated for the 1.3.0 Paparazzi goldens (Home, History, Details, Settings, Login).
 
 ### Fixed
 - Status and alerts no longer rely on color alone; live status uses a label with a semantic indicator.
