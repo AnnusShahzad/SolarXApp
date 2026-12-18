@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+Precision Energy Instrument redesign, richer local protocols, History tab, typed poll interval, and grid-import notifications with alarm sound.
+
+### Added
+- Design system document (`DESIGN.md`) for the Precision Energy Instrument look: warm-stone light, deep-charcoal dark, hairline panels, tabular numerals.
+- History tab with today's signed power curve (tap to inspect), labeled daily yield bars, and device alarm history with on-demand fetch.
+- Four-node energy flow (Solar, Battery when present, Grid, Home) with directional captions, reduced-motion support, and per-node TalkBack that jumps to the matching Details section.
+- Multi-protocol local client support (including G5 Local JSON), inverter capability catalog assets, register formula evaluation, and AES payload helpers where the dongle requires them.
+- Local SQLite history for power samples and daily energy totals, with a clear-history action in Settings.
+- Appearance setting for System / Light / Dark theme, applied live without restarting the app.
+- Typed refresh interval in milliseconds (500–60000). Invalid input keeps the last safe value and posts a system notification.
+- Grid import alert now also posts a high-priority notification and plays a looping alarm ringtone until import falls below the threshold or the alert is turned off.
+- Notification permission request on Android 13+ when enabling alerts or editing the poll interval.
+- Expanded Paparazzi coverage for light and dark Login, Dashboard, History, Details, and Settings.
+
+### Changed
+- Login, Dashboard, Details, and Settings redesigned as flat instrument panels (no sky gradients, frosted glass, nested yield cards, or colored left stripes).
+- Polling cadence is stored in milliseconds; legacy second-based preferences migrate automatically.
+- Settings copy and layout updated for monitoring, appearance, connected inverter, and data actions.
+- README architecture and feature tables updated for History, battery flow, theme mode, and alerts.
+
+### Fixed
+- Status and alerts no longer rely on color alone; live status uses a label with a semantic indicator.
+
 ## [1.2.0] - 2026-10-21
 
 ### Added
@@ -64,7 +89,8 @@ First public release.
 - Release builds are minified with R8, reducing the APK from 19.8 MB to about 2.3 MB.
 - The saved serial number is excluded from backups and device transfers.
 
-[Unreleased]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/AnnusShahzad/SolarXApp/releases/tag/v1.0.0

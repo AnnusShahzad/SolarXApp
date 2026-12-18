@@ -4,7 +4,7 @@
 
 # SolarX
 
-**A real-time Android monitor for SolaX solar inverters: live energy flow, grid import/export and a configurable grid-power alert, straight from the inverter over your local network.**
+**A local Android instrument for SolaX inverters: live energy flow, History charts, telemetry details, and grid-import alerts with notification and alarm sound, all over LAN with no cloud account.**
 
 [![CI](https://github.com/AnnusShahzad/SolarXApp/actions/workflows/ci.yml/badge.svg)](https://github.com/AnnusShahzad/SolarXApp/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/AnnusShahzad/SolarXApp/actions/workflows/codeql.yml/badge.svg)](https://github.com/AnnusShahzad/SolarXApp/actions/workflows/codeql.yml)
@@ -21,26 +21,30 @@
 
 ## Overview
 
-SolaX inverters ship with a Pocket WiFi dongle that uploads data to the vendor cloud, where the app refreshes only every few minutes. The dongle also has an undocumented local HTTP API. SolarX talks to that API directly, so you see what your system is doing **right now**: how much the panels produce, whether you are exporting to or importing from the grid (WAPDA), and what the house is consuming. It updates every second, works without an internet connection, and needs no cloud account.
+SolaX inverters ship with a Pocket WiFi dongle that uploads data to the vendor cloud, where the app refreshes only every few minutes. The dongle also exposes a local HTTP API. SolarX talks to that API directly, so you see what your system is doing **right now**: panel output, battery charge or discharge when present, grid import or export, and house load. It works without an internet connection and needs no cloud account.
+
+The UI follows a **Precision Energy Instrument** direction (see [`DESIGN.md`](DESIGN.md)): warm-stone light and deep-charcoal dark surfaces, crisp hairlines, and tabular numerals.
 
 ## Features
 
 | Feature | What it does |
 | --- | --- |
-| **Live energy flow** | Solar, grid and home-load tiles show their readings, and animated dots on the wires show which way power is moving. Readings refresh every second. |
-| **Grid power alert** | Set a limit in watts, and a warning banner appears whenever the house draws more than that from the grid. Useful for spotting heavy loads during load-shedding hours or on expensive tariffs. |
-| **Details view** | Grid exchange, solar output and home load at a glance. |
-| **Resilient polling** | When the inverter drops off the network, the last reading stays on screen with an offline banner, and polling resumes automatically. Polling pauses when the app is in the background to save battery. |
-| **Clear connection errors** | Separate messages for a missing field, an invalid address, a rejected serial and an unreachable inverter. |
-| **Private by design** | No backend, analytics or cloud. The saved serial (the dongle's password) is excluded from backups and device transfers. |
-| **Animated splash and adaptive icon** | The sun swells in, its rays spin out and the bolt strikes on launch (Android 12+). The launcher icon has a monochrome layer for Android 13+ themed icons. |
-| **Light and dark themes** | Material 3 styling that adapts to large system fonts, landscape and split screen, with accessibility labels on the diagram and status banners. |
+| **Live energy flow** | Four-node diamond (Solar, Battery when supported, Grid, Home) with directional captions and comet pulses. Tap a node to open that subsystem in Details. |
+| **History** | Today's signed power curve with tap-to-inspect, labeled daily yield bars, and device alarm history fetched on demand. |
+| **Grid import alert** | Banner on Home when import exceeds your watt threshold, plus a system notification and looping alarm sound until the condition clears. |
+| **Typed poll interval** | Enter refresh cadence in milliseconds (500–60000). Invalid values keep the last safe interval and notify you. |
+| **Appearance** | System, Light, or Dark theme, applied live. |
+| **Details / telemetry** | Flat instrument sections for PV, battery (SOC gauge), signed grid exchange, EPS when present, and device info. |
+| **Resilient polling** | Last reading stays on screen with an offline banner when the inverter drops; polling pauses in the background. |
+| **Clear connection errors** | Separate messages for missing fields, invalid address, rejected serial, lockout, and unreachable host. |
+| **Private by design** | No backend, analytics or cloud. The saved serial (dongle password) is excluded from backups and device transfers. |
+| **Light and dark themes** | Material 3 instrument styling with accessibility labels on the diagram and status banners. |
 
 ## Screenshots
 
-Captured on a Pixel 3 (Android 15) connected to a real SolaX inverter, so the readings are live, not mock data.
+Captured with Paparazzi and on-device tests. Replace the `docs/screenshots/` set when you refresh marketing shots from a phone.
 
-| Dashboard with grid alert | Details | Settings |
+| Dashboard | Details | Settings |
 | --- | --- | --- |
 | ![Dashboard with the grid alert banner, dark theme](docs/screenshots/dashboard-alert-dark.png) | ![Details tab, dark theme](docs/screenshots/details-dark.png) | ![Settings tab, dark theme](docs/screenshots/settings-dark.png) |
 | **Dashboard, light theme** | **Connect, light theme** | **Connect, dark theme** |
@@ -53,6 +57,7 @@ Every screen also has a [Paparazzi screenshot test](app/src/test/java/io/github/
 - **Language & UI:** Kotlin, Jetpack Compose, Material 3, Navigation Compose
 - **Architecture:** MVVM with unidirectional data flow, `StateFlow`, Kotlin coroutines and lifecycle-aware collection
 - **Networking:** OkHttp with LAN-tuned timeouts, `org.json`
+- **Storage:** SharedPreferences for settings; SQLite for local power and daily energy history
 - **Testing:** JUnit 4, OkHttp MockWebServer, Paparazzi screenshot tests
 - **Tooling:** Gradle Kotlin DSL with a version catalog, R8, Android lint, GitHub Actions, CodeQL, Dependabot
 
@@ -62,54 +67,49 @@ Every screen also has a [Paparazzi screenshot test](app/src/test/java/io/github/
 flowchart LR
     subgraph UI["UI (Jetpack Compose)"]
         Login["LoginScreen"]
-        Home["Dashboard · Details · Settings"]
+        Home["Home · History · Details · Settings"]
     end
     subgraph VM["ViewModels"]
         LVM["LoginViewModel"]
-        MVM["MonitorViewModel<br/>polls every 1 s while visible"]
+        MVM["MonitorViewModel<br/>polls while visible"]
     end
     subgraph Data["Data layer"]
-        Client["InverterClient<br/>OkHttp"]
-        Reading["InverterReading<br/>register decoding"]
-        Settings["SettingsRepository<br/>SharedPreferences"]
+        Client["InverterClient<br/>OkHttp + protocols"]
+        Catalog["InverterCatalog<br/>assets"]
+        History["HistoryRepository"]
+        Settings["SettingsRepository"]
+        Alerts["AlertNotifier"]
     end
-    Dongle[("SolaX Pocket WiFi<br/>http://&lt;ip&gt;/")]
+    Dongle[("SolaX Pocket WiFi<br/>LAN HTTP/HTTPS")]
 
     Login -- events --> LVM -- state --> Login
     Home -- events --> MVM -- StateFlow --> Home
     LVM & MVM --> Client --> Dongle
-    Client --> Reading
+    Client --> Catalog
+    MVM --> History
     LVM & MVM --> Settings
+    MVM --> Alerts
 ```
 
-- **Screens are stateless.** Each `*Screen` composable receives a state object and callbacks, and only the thin `*Route` wrappers touch ViewModels. Every screen can therefore be previewed and screenshot-tested without a device.
-- **One poller, lifecycle-aware.** `MonitorViewModel` exposes a single `StateFlow` built with `stateIn(WhileSubscribed(5 s))`. The Dashboard and Details tabs share it, it survives rotation, and it stops polling shortly after the app leaves the screen.
-- **Failures are data, not crashes.** `InverterClient` reports every network or protocol problem as an `IOException`, which the ViewModels turn into an offline state or a specific login error.
+- **Screens are stateless.** Each `*Screen` composable receives a state object and callbacks; only thin `*Route` wrappers touch ViewModels.
+- **One poller, lifecycle-aware.** `MonitorViewModel` exposes a single `StateFlow` with `stateIn(WhileSubscribed(5 s))`. Tabs share it; polling stops shortly after the app leaves the screen.
+- **Failures are data, not crashes.** `InverterClient` surfaces network or protocol problems as `IOException` or auth failures that halt polling to protect against dongle lockout.
 
 ```
 app/src/main/java/io/github/annusshahzad/solarx/
-├── data/
-│   ├── InverterClient.kt      # Local API calls: verify serial, read real-time data
-│   ├── InverterReading.kt     # Register decoding (signed 32-bit grid power, home load)
-│   └── SettingsRepository.kt  # Saved connection and grid alert
+├── data/                  # Client, catalog, history, settings, crypto, formulas
+├── notify/                # System notifications and alarm ringtone
 ├── ui/
-│   ├── login/                 # Connection screen + LoginViewModel
-│   ├── monitor/               # Dashboard, details, settings, energy-flow diagram + MonitorViewModel
-│   └── theme/                 # Material 3 colours and typography
-├── MainActivity.kt            # Navigation between login and home
-└── SolarXApplication.kt       # App-wide dependencies
+│   ├── login/             # LAN setup screen
+│   ├── monitor/           # Home, History, Details, Settings, flow diagram
+│   └── theme/             # Precision Energy Instrument tokens
+├── MainActivity.kt
+└── SolarXApplication.kt
 ```
 
 ### How the inverter API works
 
-The dongle accepts form POSTs on its root URL:
-
-| Request | Body | Response |
-| --- | --- | --- |
-| Verify serial | `optType=newParaSetting&subOption=pwd&Value=<serial>` | `Y` when the serial is accepted |
-| Real-time data | `optType=ReadRealTimeData&pwd=<serial>` | JSON with a `Data` array of 16-bit registers |
-
-SolarX reads solar power from `Data[9]`, and grid power from the signed 32-bit pair `Data[29]`/`Data[30]` in tenths of a watt (positive means exporting). Home load is solar minus export. Register positions vary between inverter families, so they are kept in one place, [`InverterReading.kt`](app/src/main/java/io/github/annusshahzad/solarx/data/InverterReading.kt).
+The dongle accepts local form or JSON posts depending on firmware generation. SolarX discovers the protocol at login and then polls real-time registers. Capability maps and register formulas live under `app/src/main/assets/` and [`InverterCatalog.kt`](app/src/main/java/io/github/annusshahzad/solarx/data/InverterCatalog.kt).
 
 ## Getting started
 
@@ -117,7 +117,8 @@ SolarX reads solar power from `Data[9]`, and grid power from the signed 32-bit p
 
 1. Download the latest APK from [Releases](https://github.com/AnnusShahzad/SolarXApp/releases/latest) and install it on an Android 10+ phone.
 2. Connect the phone to the same Wi-Fi network as the inverter's Pocket WiFi dongle. You can also join the dongle's own access point, where it is reachable at `192.168.10.10`.
-3. Enter the dongle's IP address and the serial number printed on its label, then tap **Connect**.
+3. Enter the dongle's IP address and the serial number printed on its label, then tap **Connect locally**.
+4. Allow notifications if you want grid-import alerts and poll-interval validation notices (Android 13+).
 
 ### Build from source
 
@@ -137,16 +138,16 @@ cd SolarXApp
 ./gradlew lintDebug            # Android lint
 ```
 
-- **Register decoding:** grid power is checked against the app's original conversion formula for thousands of register pairs, covering both export and import.
-- **HTTP client:** MockWebServer verifies the exact form bodies sent to the dongle, and that HTTP errors, malformed JSON, short data arrays and unreachable hosts all surface as `IOException`.
-- **UI logic:** login validation, grid-alert triggering and threshold parsing.
-- **Screenshots:** every screen and state (exporting, importing with alert, offline in dark theme, waiting, errors), compared pixel by pixel.
+- **Register decoding and catalog:** formulas and capability maps against fixtures.
+- **HTTP client:** MockWebServer verifies form bodies and error surfacing.
+- **UI logic:** login validation, grid-alert triggering, poll-interval parsing, theme mode.
+- **Screenshots:** Login, Dashboard, History, Details, and Settings in light and dark.
 
-CI runs all of these plus a debug build on every push and pull request, and CodeQL scans the code weekly.
+CI runs these plus a debug build on every push and pull request; CodeQL scans weekly.
 
 ## Releases
 
-Releases follow [Semantic Versioning](https://semver.org/) and are listed in the [changelog](CHANGELOG.md). Pushing a tag such as `v1.1.0` runs the [release workflow](.github/workflows/release.yml), which runs the checks, builds a minified release APK signed with the project key (stored as repository secrets, see the workflow header) and attaches it to a GitHub release.
+Releases follow [Semantic Versioning](https://semver.org/) and are listed in the [changelog](CHANGELOG.md). Pushing a tag such as `v1.3.0` runs the [release workflow](.github/workflows/release.yml), which runs the checks, builds a minified release APK signed with the project key (repository secrets) and attaches it to a GitHub release. Release notes are extracted automatically from the matching `CHANGELOG.md` section.
 
 ## Contributing
 
