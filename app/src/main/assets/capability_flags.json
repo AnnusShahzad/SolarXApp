@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "description": "Capability and display rules used by the local monitoring view.",
+  "flags": {
+    "hasPV": {
+      "rule": "type not in excludedTypes",
+      "excludedTypes": [
+        9,
+        41
+      ]
+    },
+    "hasBattery": {
+      "rule": "type not in excludedTypes",
+      "excludedTypes": [
+        4,
+        6,
+        7,
+        8,
+        16,
+        18,
+        22,
+        26,
+        41,
+        43,
+        44,
+        100,
+        101,
+        104,
+        105,
+        110,
+        112
+      ]
+    },
+    "isPvOnly": {
+      "rule": "([19,20,21,47] contains type and InverterConfigStatus[0] == 1) or type == 110",
+      "types": [
+        19,
+        20,
+        21,
+        47
+      ],
+      "configStatusIndex": 0,
+      "alwaysPvOnlyTypes": [
+        110
+      ]
+    },
+    "isEps": {
+      "rule": "runMode in epsModesForType",
+      "defaultModes": [
+        6,
+        7
+      ],
+      "typeOverrides": {
+        "64": [
+          5,
+          6
+        ],
+        "69": [
+          5,
+          6
+        ]
+      }
+    },
+    "showFeedinData": {
+      "rule": "(hasMeter1 or type in types) and not isEps",
+      "types": [
+        19,
+        20,
+        21,
+        47,
+        64,
+        69
+      ]
+    },
+    "showLoadData": {
+      "rule": "hasMeter1 or type in types",
+      "types": [
+        19,
+        20,
+        21,
+        47,
+        64,
+        69
+      ]
+    },
+    "hasThirdDevice": {
+      "rule": "type in types and any of genPower, genEnergy, solarInverterPower, solarInverterEnergy > 0",
+      "types": [
+        19,
+        20,
+        21,
+        33,
+        47,
+        64,
+        69
+      ]
+    },
+    "showGeneratorInfo": {
+      "rule": "type in types and (genPower > 0 or genEnergy > 0)",
+      "types": [
+        19,
+        20,
+        21,
+        33,
+        47
+      ]
+    },
+    "showSolarInverterInfo": {
+      "rule": "type in types and (solarInverterPower > 0 or solarInverterEnergy > 0)",
+      "types": [
+        19,
+        20,
+        21,
+        47
+      ]
+    }
+  },
+  "settingsRouting": {
+    "ciTypes": [
+      104,
+      105,
+      111,
+      31,
+      110
+    ],
+    "microTypes": [
+      64,
+      66,
+      108,
+      109,
+      67,
+      69,
+      74,
+      112,
+      75
+    ],
+    "settingsMenuTypes": [
+      32,
+      34
+    ],
+    "dongleVisibilityModuleTypes": [
+      12,
+      18,
+      21,
+      25,
+      27,
+      30
+    ]
+  },
+  "monitoring": {
+    "pollIntervalMs": 10000,
+    "epsGridRegisterIndex": 55,
+    "rawProfileModeRegisterIndex": 68
+  },
+  "flowFlags": [
+    {
+      "index": 0,
+      "name": "pvToInverter",
+      "description": "PV to inverter"
+    },
+    {
+      "index": 1,
+      "name": "batteryToInverter",
+      "description": "Battery to inverter"
+    },
+    {
+      "index": 2,
+      "name": "inverterToBattery",
+      "description": "Inverter to battery"
+    },
+    {
+      "index": 3,
+      "name": "inverterToGrid",
+      "description": "Inverter to grid"
+    },
+    {
+      "index": 4,
+      "name": "gridToInverter",
+      "description": "Grid to inverter"
+    },
+    {
+      "index": 5,
+      "name": "inverterToLoad",
+      "description": "Inverter to load"
+    },
+    {
+      "index": 6,
+      "name": "loadToInverter",
+      "description": "Load to inverter"
+    },
+    {
+      "index": 7,
+      "name": "gridToLoad",
+      "description": "Grid to load"
+    },
+    {
+      "index": 8,
+      "name": "loadToGrid",
+      "description": "Load to grid"
+    },
+    {
+      "index": 9,
+      "name": "inverterToMeter",
+      "description": "Inverter to meter"
+    },
+    {
+      "index": 10,
+      "name": "meterToInverter",
+      "description": "Meter to inverter"
+    }
+  ]
+}
