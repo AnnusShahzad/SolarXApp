@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outlined alarm siren with bolt matching top-right of sample.png -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6.5,18.5V11.5A5.5,5.5 0 0,1 17.5,11.5V18.5M4.5,18.5H19.5"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF141E3D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FF141E3D"
+        android:pathData="M12.6,9.2L10.2,13H12L11.4,16.2L13.8,12.4H12L12.6,9.2Z" />
+</vector>

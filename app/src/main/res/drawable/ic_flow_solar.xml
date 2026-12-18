@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Minimalist tilted solar panel with grid lines -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M3.5,18.5L6.2,11.5H16.8L19.5,18.5H3.5Z"
+        android:strokeWidth="1.7"
+        android:strokeColor="#FF141E3D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5,15H18M11.5,11.5V18.5M8.2,11.5L7.2,18.5M14.8,11.5L15.8,18.5"
+        android:strokeWidth="1.35"
+        android:strokeColor="#FF141E3D"
+        android:strokeLineCap="round" />
+    <!-- Sun arc & rays top-right -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M14.5,8.5A3,3 0 1,1 20.1,9.8"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FF141E3D"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M17.3,3.2V4.6M21.2,4.8L20.2,5.8M13.4,4.8L14.4,5.8M22.2,8.5H20.8"
+        android:strokeWidth="1.5"
+        android:strokeColor="#FF141E3D"
+        android:strokeLineCap="round" />
+</vector>

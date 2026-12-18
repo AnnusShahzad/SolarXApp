@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.SolarX" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFFFF8F4</item>
+        <item name="android:windowBackground">#FFF5F3EE</item>
     </style>
     <!-- Launch theme: animated logo on Android 12+, static logo on Android 10 and 11. -->
     <style name="Theme.SolarX.Starting" parent="Theme.SplashScreen.IconBackground">

@@ -6,7 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -28,7 +31,6 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
-            // Let the logo animation finish on a cold start, then zoom out of it into the app.
             val shownAt = SystemClock.uptimeMillis()
             splash.setKeepOnScreenCondition { SystemClock.uptimeMillis() - shownAt < SPLASH_ANIMATION_MS }
             splash.setOnExitAnimationListener { provider ->
@@ -42,7 +44,9 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            SolarXTheme {
+            val app = LocalContext.current.applicationContext as SolarXApplication
+            val themeMode by app.settings.themeModeFlow.collectAsStateWithLifecycle()
+            SolarXTheme(themeMode = themeMode) {
                 SolarXNavHost()
             }
         }
@@ -52,6 +56,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SolarXNavHost() {
     val navController = rememberNavController()
+    val app = LocalContext.current.applicationContext as SolarXApplication
     NavHost(navController = navController, startDestination = Routes.LOGIN) {
         composable(Routes.LOGIN) {
             LoginRoute(onLoggedIn = {
@@ -62,8 +67,8 @@ private fun SolarXNavHost() {
             })
         }
         composable(Routes.HOME) {
-            // The monitor ViewModel is scoped to this destination, so a new login starts a fresh poller.
             HomeRoute(onChangeInverter = {
+                app.activeSession = null
                 navController.navigate(Routes.LOGIN) {
                     popUpTo(Routes.HOME) { inclusive = true }
                     launchSingleTop = true
