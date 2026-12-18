@@ -2,6 +2,6 @@
 <resources>
     <!-- Dark window background in dark mode, so launching the app doesn't flash white. -->
     <style name="Theme.SolarX" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF19120C</item>
+        <item name="android:windowBackground">#FF111210</item>
     </style>
 </resources>

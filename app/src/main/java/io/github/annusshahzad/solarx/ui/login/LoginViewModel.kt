@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.annusshahzad.solarx.SolarXApplication
+import io.github.annusshahzad.solarx.data.AuthException
 import io.github.annusshahzad.solarx.data.InverterClient
 import io.github.annusshahzad.solarx.data.InverterConnection
+import io.github.annusshahzad.solarx.data.LocalSession
 import io.github.annusshahzad.solarx.data.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +18,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-enum class LoginError { MissingFields, InvalidAddress, SerialHasSpaces, WrongSerial, Unreachable }
+/** Typed login validation and lockout-safe authentication errors. */
+sealed interface LoginError {
+    data object MissingFields : LoginError
+    data object InvalidAddress : LoginError
+    data object SerialHasSpaces : LoginError
+    data object Unreachable : LoginError
+    data class WrongSerial(val attemptsRemaining: Int? = null) : LoginError
+    data class LockedOut(val lockMinutes: Int) : LoginError
+}
 
 data class LoginUiState(
     val host: String = "",
@@ -24,6 +34,7 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val error: LoginError? = null,
     val isLoggedIn: Boolean = false,
+    val detectedFamily: String = "",
 )
 
 /** Returns the first problem with the entered connection details, or null if they can be tried. */
@@ -37,10 +48,17 @@ fun validateLogin(host: String, serial: String): LoginError? = when {
 class LoginViewModel(
     private val client: InverterClient,
     private val settings: SettingsRepository,
+    private val onSessionEstablished: (LocalSession) -> Unit = {},
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        settings.connection.let { LoginUiState(host = it.host, serial = it.serial) }
+        settings.connection.let { conn ->
+            LoginUiState(
+                host = conn.host,
+                serial = conn.serial,
+                detectedFamily = settings.cachedDeviceMeta.familyName,
+            )
+        }
     )
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
@@ -59,12 +77,28 @@ class LoginViewModel(
 
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
-            val error = try {
-                if (client.verifySerial(connection)) null else LoginError.WrongSerial
-            } catch (e: IOException) {
+            var established: LocalSession? = null
+            val error: LoginError? = try {
+                established = client.connect(connection)
+                null
+            } catch (e: AuthException.LockedOut) {
+                LoginError.LockedOut(e.lockMinutes)
+            } catch (e: AuthException.InvalidCredentials) {
+                if (e.lockMinutes > 0) {
+                    LoginError.LockedOut(e.lockMinutes)
+                } else {
+                    LoginError.WrongSerial(e.attemptsRemaining)
+                }
+            } catch (_: AuthException.SessionExpired) {
+                LoginError.WrongSerial(null)
+            } catch (_: IOException) {
                 LoginError.Unreachable
             }
-            if (error == null) settings.connection = connection
+
+            if (error == null && established != null) {
+                settings.connection = connection
+                onSessionEstablished(established)
+            }
             _uiState.update { it.copy(isLoading = false, error = error, isLoggedIn = error == null) }
         }
     }
@@ -76,7 +110,11 @@ class LoginViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as SolarXApplication
-                LoginViewModel(app.inverterClient, app.settings)
+                LoginViewModel(
+                    client = app.inverterClient,
+                    settings = app.settings,
+                    onSessionEstablished = { app.activeSession = it },
+                )
             }
         }
     }

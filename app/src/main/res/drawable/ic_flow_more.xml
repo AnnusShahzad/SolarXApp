@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outlined circle with 3 dots matching top-right of sample.png -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,3.5A8.5,8.5 0 1,0 12,20.5A8.5,8.5 0 1,0 12,3.5Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FF141E3D" />
+    <path
+        android:fillColor="#FF141E3D"
+        android:pathData="M8.5,12A1.1,1.1 0 1,0 8.5,12.01ZM12,12A1.1,1.1 0 1,0 12,12.01ZM15.5,12A1.1,1.1 0 1,0 15.5,12.01Z" />
+</vector>
