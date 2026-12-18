@@ -55,8 +55,9 @@ import io.github.annusshahzad.solarx.ui.theme.LocalSolarXColors
 import io.github.annusshahzad.solarx.ui.theme.MonoCodeStyle
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -593,11 +594,13 @@ private fun RangeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-private val TimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-private val ShortDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
+// Fixed zone/locale so Paparazzi goldens match CI (system default would flip HH:mm labels).
+private val TimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneOffset.UTC)
+private val ShortDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("MMM d", Locale.US)
 
 private fun formatTimeLabel(timestampMs: Long): String =
-    Instant.ofEpochMilli(timestampMs).atZone(ZoneId.systemDefault()).format(TimeFormatter)
+    Instant.ofEpochMilli(timestampMs).atZone(ZoneOffset.UTC).format(TimeFormatter)
 
 private fun formatShortDate(dateIso: String): String = runCatching {
     LocalDate.parse(dateIso).format(ShortDateFormatter)
