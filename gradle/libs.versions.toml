@@ -9,7 +9,7 @@ composeBom = "2026.09.00"
 navigationCompose = "2.10.2"
 okhttp = "5.5.1"
 junit = "4.13.2"
-json = "20260814"
+json = "20261213"
 paparazzi = "2.0.0-alpha05.1"
 
 [libraries]
