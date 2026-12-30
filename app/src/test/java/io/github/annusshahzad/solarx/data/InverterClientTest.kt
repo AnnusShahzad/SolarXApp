@@ -3,6 +3,7 @@ package io.github.annusshahzad.solarx.data
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +34,7 @@ class InverterClientTest {
         }
         catalog = InverterCatalog.fromJson(readAsset("inverter_types.json"), readAsset("capability_flags.json"))
         server = MockWebServer().apply { start() }
-        client = InverterClient(catalog = catalog, probeHttpsFirst = false)
+        client = InverterClient(http = OkHttpClient(), catalog = catalog, probeHttpsFirst = false)
         connection = InverterConnection(host = "${server.hostName}:${server.port}", serial = "SSFRXPLCGL")
     }
 
@@ -198,6 +199,22 @@ class InverterClientTest {
             assertEquals(30, e.lockMinutes)
         }
         assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun `session expiry reconnects once while rejected credentials halt`() {
+        assertEquals(
+            SessionRecoveryAction.ReconnectOnce,
+            sessionRecoveryAction(AuthException.SessionExpired()),
+        )
+        assertEquals(
+            SessionRecoveryAction.Halt,
+            sessionRecoveryAction(AuthException.InvalidCredentials()),
+        )
+        assertEquals(
+            SessionRecoveryAction.Halt,
+            sessionRecoveryAction(AuthException.LockedOut(30)),
+        )
     }
 
     @Test

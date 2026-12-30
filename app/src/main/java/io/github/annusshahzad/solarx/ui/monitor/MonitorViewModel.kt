@@ -1,5 +1,6 @@
 package io.github.annusshahzad.solarx.ui.monitor
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -30,6 +31,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -61,9 +64,13 @@ data class MonitorUiState(
             .distinctBy { Triple(it.code, it.timestamp, it.active) }
 }
 
+/** Remaining wait so the next poll starts one interval after the previous poll started. */
+internal fun remainingPollDelayMs(elapsedMs: Long, intervalMs: Int): Long =
+    (intervalMs.toLong() - elapsedMs).coerceAtLeast(0L)
+
 /**
  * Polls the local inverter while monitor screens are visible, persists power samples & daily
- * energy counters locally, and halts polling immediately on any `401`/`403` authentication error.
+ * energy counters locally, reconnects once on session expiry, and halts on rejected credentials.
  */
 class MonitorViewModel(
     private val client: InverterClient,
@@ -74,9 +81,10 @@ class MonitorViewModel(
     private val onSessionUpdated: (LocalSession?) -> Unit = {},
 ) : ViewModel() {
 
-    private val connection = settings.connection
+    private val connection get() = settings.connection
     private var currentSession: LocalSession? = initialSession
     private var wasGridAlertActive = false
+    private val historyMutex = Mutex()
 
     private val state = MutableStateFlow(
         MonitorUiState(
@@ -100,56 +108,114 @@ class MonitorViewModel(
     private suspend fun poll() {
         while (true) {
             if (state.value.sessionExpired) return
+            val startedAt = SystemClock.elapsedRealtime()
 
             val active = currentSession ?: try {
-                client.connect(connection).also { established ->
-                    currentSession = established
-                    onSessionUpdated(established)
-                    state.update { it.copy(session = established) }
-                }
+                establishSession()
             } catch (_: AuthException) {
                 haltOnAuthFailure()
                 return
             } catch (_: IOException) {
                 state.update { it.copy(isOnline = false) }
-                delay(state.value.pollIntervalMs.toLong())
+                delayRemaining(startedAt)
                 continue
             }
 
             try {
-                val snapshot = client.readSnapshot(active, connection)
-                val key = history.inverterKeyFor(snapshot)
-                val (samples, daily) = withContext(Dispatchers.IO) {
-                    history.recordSnapshot(snapshot)
-                    history.getTodaySamples(key) to history.getDailyEnergy(key, 30)
-                }
-                settings.cachedDeviceMeta = CachedDeviceMeta(
-                    inverterType = snapshot.inverterType,
-                    familyName = snapshot.familyName,
-                    inverterSn = snapshot.inverterSn,
-                    protocolMode = snapshot.protocolMode.displayName,
-                )
-                state.update {
-                    it.copy(
-                        snapshot = snapshot,
-                        session = active,
-                        isOnline = true,
-                        sessionExpired = false,
-                        todaySamples = samples,
-                        dailyEnergy = daily,
-                    )
-                }
-                syncGridAlertNotification()
+                publishSnapshot(client.readSnapshot(active, connection), active)
+            } catch (_: AuthException.SessionExpired) {
+                if (!recoverExpiredSession()) return
             } catch (_: AuthException) {
-                // Terminal auth/session failure: stop immediately to prevent 30-minute dongle lockout.
                 haltOnAuthFailure()
                 return
             } catch (_: IOException) {
                 state.update { it.copy(isOnline = false) }
             }
 
-            delay(state.value.pollIntervalMs.toLong())
+            delayRemaining(startedAt)
         }
+    }
+
+    /**
+     * Re-login once with the saved host/password after a 401. Returns false when polling
+     * must stop (rejected credentials, lockout, or a second 401 after a fresh login).
+     */
+    private suspend fun recoverExpiredSession(): Boolean {
+        val recovered = try {
+            establishSession()
+        } catch (_: AuthException) {
+            haltOnAuthFailure()
+            return false
+        } catch (_: IOException) {
+            currentSession = null
+            onSessionUpdated(null)
+            state.update { it.copy(session = null, isOnline = false) }
+            return true
+        }
+
+        return try {
+            publishSnapshot(client.readSnapshot(recovered, connection), recovered)
+            true
+        } catch (_: AuthException) {
+            haltOnAuthFailure()
+            false
+        } catch (_: IOException) {
+            state.update { it.copy(isOnline = false) }
+            true
+        }
+    }
+
+    private suspend fun establishSession(): LocalSession {
+        val established = client.connect(connection)
+        currentSession = established
+        onSessionUpdated(established)
+        state.update { it.copy(session = established, sessionExpired = false, hostAddress = connection.host) }
+        return established
+    }
+
+    private fun publishSnapshot(snapshot: InverterSnapshot, session: LocalSession) {
+        state.update {
+            it.copy(
+                snapshot = snapshot,
+                session = session,
+                isOnline = true,
+                sessionExpired = false,
+            )
+        }
+        syncGridAlertNotification()
+        recordHistoryAsync(snapshot)
+    }
+
+    private fun recordHistoryAsync(snapshot: InverterSnapshot) {
+        viewModelScope.launch {
+            historyMutex.withLock {
+                val key = history.inverterKeyFor(snapshot)
+                val inserted = withContext(Dispatchers.IO) {
+                    val wroteSample = history.recordSnapshot(snapshot)
+                    settings.cachedDeviceMeta = CachedDeviceMeta(
+                        inverterType = snapshot.inverterType,
+                        familyName = snapshot.familyName,
+                        inverterSn = snapshot.inverterSn,
+                        protocolMode = snapshot.protocolMode.displayName,
+                    )
+                    wroteSample
+                }
+                if (inserted || state.value.todaySamples.isEmpty()) {
+                    val (samples, daily) = withContext(Dispatchers.IO) {
+                        history.getTodaySamples(key) to history.getDailyEnergy(key, 30)
+                    }
+                    state.update { it.copy(todaySamples = samples, dailyEnergy = daily) }
+                } else {
+                    val daily = withContext(Dispatchers.IO) { history.getDailyEnergy(key, 30) }
+                    state.update { it.copy(dailyEnergy = daily) }
+                }
+            }
+        }
+    }
+
+    private suspend fun delayRemaining(startedAt: Long) {
+        val elapsed = SystemClock.elapsedRealtime() - startedAt
+        delay(remainingPollDelayMs(elapsed, state.value.pollIntervalMs))
     }
 
     private fun haltOnAuthFailure() {
@@ -216,12 +282,38 @@ class MonitorViewModel(
             try {
                 val alarms = client.readAlarmHistory(session, connection, type)
                 state.update { it.copy(alarmHistory = alarms, isLoadingAlarms = false, alarmError = false) }
+            } catch (_: AuthException.SessionExpired) {
+                recoverAlarmHistory(type)
             } catch (_: AuthException) {
                 state.update { it.copy(isLoadingAlarms = false) }
                 haltOnAuthFailure()
             } catch (_: IOException) {
                 state.update { it.copy(isLoadingAlarms = false, alarmError = true) }
             }
+        }
+    }
+
+    private suspend fun recoverAlarmHistory(type: Int) {
+        val recovered = try {
+            establishSession()
+        } catch (_: AuthException) {
+            state.update { it.copy(isLoadingAlarms = false) }
+            haltOnAuthFailure()
+            return
+        } catch (_: IOException) {
+            currentSession = null
+            onSessionUpdated(null)
+            state.update { it.copy(session = null, isOnline = false, isLoadingAlarms = false, alarmError = true) }
+            return
+        }
+        try {
+            val alarms = client.readAlarmHistory(recovered, connection, type)
+            state.update { it.copy(alarmHistory = alarms, isLoadingAlarms = false, alarmError = false) }
+        } catch (_: AuthException) {
+            state.update { it.copy(isLoadingAlarms = false) }
+            haltOnAuthFailure()
+        } catch (_: IOException) {
+            state.update { it.copy(isLoadingAlarms = false, alarmError = true) }
         }
     }
 

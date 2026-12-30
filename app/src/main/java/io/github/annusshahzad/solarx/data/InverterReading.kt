@@ -222,9 +222,14 @@ data class InverterSnapshot(
     /**
      * Effective signed grid exchange shown on the Grid tile and used for grid import alerts.
      * Positive = exporting to grid, negative = importing from grid.
+     * EPS is islanded, so grid exchange is reported as 0 even if leftover meter or EPS watts remain.
      */
     val displayedGridW: Int
-        get() = if (showFeedinData || feedInW != 0) feedInW else gridW
+        get() = when {
+            isEps -> 0
+            showFeedinData || feedInW != 0 -> feedInW
+            else -> gridW
+        }
 
     /** Effective house consumption displayed on the Home tile (clamped non-negative for display). */
     val displayedLoadW: Int

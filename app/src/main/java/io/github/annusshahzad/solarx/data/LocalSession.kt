@@ -86,6 +86,6 @@ sealed class AuthException(message: String) : IOException(message) {
     class LockedOut(val lockMinutes: Int) :
         AuthException("Dongle login locked for $lockMinutes minutes")
 
-    /** Existing session token expired (`401`). Caller must stop polling and return to login. */
+    /** Existing session token expired (`401`). Caller may re-login once with saved credentials. */
     class SessionExpired : AuthException("Local inverter session expired (HTTP/code 401)")
 }

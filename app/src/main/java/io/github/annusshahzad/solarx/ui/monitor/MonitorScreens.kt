@@ -275,6 +275,9 @@ private fun HomeHeader(
 
 @Composable
 private fun gridSummaryLine(snapshot: InverterSnapshot): String {
+    if (snapshot.isEps) {
+        return stringResource(R.string.home_summary_eps)
+    }
     val exchange = UnitFormatter.formatPower(abs(snapshot.displayedGridW)).combined
     return when {
         snapshot.displayedGridW > 0 -> stringResource(R.string.home_summary_export, exchange)
@@ -501,10 +504,11 @@ fun DetailsScreen(
             }
             item(key = "grid") {
                 InstrumentSection(title = stringResource(R.string.section_grid)) {
-                    val gridDir = if (snapshot.displayedGridW < 0) {
-                        stringResource(R.string.from_grid)
-                    } else {
-                        stringResource(R.string.to_grid)
+                    val gridDir = when {
+                        snapshot.isEps -> stringResource(R.string.details_eps_islanded)
+                        snapshot.displayedGridW < 0 -> stringResource(R.string.from_grid)
+                        snapshot.displayedGridW > 0 -> stringResource(R.string.to_grid)
+                        else -> stringResource(R.string.grid_idle)
                     }
                     Text(
                         text = UnitFormatter.formatPower(snapshot.displayedGridW).combined,
@@ -512,7 +516,11 @@ fun DetailsScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "$gridDir · ${stringResource(R.string.label_grid_exchange)}",
+                        text = if (snapshot.isEps) {
+                            gridDir
+                        } else {
+                            "$gridDir · ${stringResource(R.string.label_grid_exchange)}"
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = extended.mutedText,
                     )
