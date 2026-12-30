@@ -160,4 +160,8 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">SolarX %1$s is ready to install.</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
 </resources>

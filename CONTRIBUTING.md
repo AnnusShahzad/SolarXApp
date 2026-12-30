@@ -52,6 +52,6 @@ To try the app against a real inverter, install it on a phone that is on the sam
 
 ## Releases
 
-Maintainers release by adding the version to `CHANGELOG.md` and pushing a tag such as `v1.1.0`. The [release workflow](.github/workflows/release.yml) runs the checks, builds an APK signed with the release key from the repository secrets and attaches it to a GitHub release. The workflow refuses to publish without that key, because APKs signed with different keys cannot update each other.
+Maintainers release by adding the version to `CHANGELOG.md` and pushing a tag such as `v1.1.0`. The [release workflow](.github/workflows/release.yml) runs the checks, builds per-ABI APKs signed with the release key from the repository secrets, publishes `SHA256SUMS.txt`, and attaches them to a GitHub release. The workflow refuses to publish without that key, because APKs signed with different keys cannot update each other.
 
 By contributing you agree that your contributions are licensed under the [MIT License](LICENSE), and to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
