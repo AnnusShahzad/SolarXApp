@@ -32,7 +32,8 @@ The UI follows a **Precision Energy Instrument** direction (see [`DESIGN.md`](DE
 | **Live energy flow** | Four-node diamond (Solar, Battery when supported, Grid, Home) with directional captions and comet pulses. Tap a node to open that subsystem in Details. |
 | **History** | Today's signed power curve with tap-to-inspect, labeled daily yield bars, and device alarm history fetched on demand. |
 | **Grid import alert** | Banner on Home when import exceeds your watt threshold, plus a system notification and looping alarm sound until the condition clears. |
-| **Typed poll interval** | Enter refresh cadence in milliseconds (500–60000). Invalid values keep the last safe interval and notify you. |
+| **Typed poll interval** | Enter refresh cadence in milliseconds (500–60000). Updates follow that interval, including 500 ms when the dongle answers in time. Invalid values keep the last safe interval and notify you. |
+| **Self-update** | On startup, checks GitHub Releases, downloads the matching ABI APK, and stays quiet if there is no internet. |
 | **Appearance** | System, Light, or Dark theme, applied live. |
 | **Details / telemetry** | Flat instrument sections for PV, battery (SOC gauge), signed grid exchange, EPS when present, and device info. |
 | **Resilient polling** | Last reading stays on screen with an offline banner when the inverter drops; polling pauses in the background. |
@@ -42,7 +43,7 @@ The UI follows a **Precision Energy Instrument** direction (see [`DESIGN.md`](DE
 
 ## Screenshots
 
-These images are copied from the [Paparazzi](app/src/test/java/io/github/annusshahzad/solarx/ui/ScreenshotTest.kt) golden files for release **1.3.0** (Precision Energy Instrument). CI keeps them in sync with the composables.
+These images are copied from the [Paparazzi](app/src/test/java/io/github/annusshahzad/solarx/ui/ScreenshotTest.kt) golden files for release **1.4.0** (Precision Energy Instrument). CI keeps them in sync with the composables.
 
 ### Home (energy flow)
 
@@ -106,8 +107,8 @@ flowchart LR
 ```
 
 - **Screens are stateless.** Each `*Screen` composable receives a state object and callbacks; only thin `*Route` wrappers touch ViewModels.
-- **One poller, lifecycle-aware.** `MonitorViewModel` exposes a single `StateFlow` with `stateIn(WhileSubscribed(5 s))`. Tabs share it; polling stops shortly after the app leaves the screen.
-- **Failures are data, not crashes.** `InverterClient` surfaces network or protocol problems as `IOException` or auth failures that halt polling to protect against dongle lockout.
+- **One poller, lifecycle-aware.** `MonitorViewModel` exposes a single `StateFlow` with `stateIn(WhileSubscribed(5 s))`. Tabs share it; polling stops shortly after the app leaves the screen. The next poll starts on the user interval, not interval plus request time.
+- **Failures are data, not crashes.** Network errors keep the last reading. A `401` tries one saved-credential re-login; a rejected password or lockout still stops polling.
 
 ```
 app/src/main/java/io/github/annusshahzad/solarx/
@@ -123,13 +124,13 @@ app/src/main/java/io/github/annusshahzad/solarx/
 
 ### How the inverter API works
 
-The dongle accepts local form or JSON posts depending on firmware generation. SolarX discovers the protocol at login and then polls real-time registers. Capability maps and register formulas live under `app/src/main/assets/` and [`InverterCatalog.kt`](app/src/main/java/io/github/annusshahzad/solarx/data/InverterCatalog.kt).
+The dongle accepts local form or JSON posts depending on firmware generation. SolarX discovers the protocol at login and then polls real-time registers. If the session token expires, the app re-logins once with the saved password. In EPS / islanded mode the Grid tile reports backup supply instead of export. Capability maps and register formulas live under `app/src/main/assets/` and [`InverterCatalog.kt`](app/src/main/java/io/github/annusshahzad/solarx/data/InverterCatalog.kt).
 
 ## Getting started
 
 ### Install the app
 
-1. Download the latest APK from [Releases](https://github.com/AnnusShahzad/SolarXApp/releases/latest) and install it on an Android 10+ phone.
+1. Download the latest APK for your phone from [Releases](https://github.com/AnnusShahzad/SolarXApp/releases/latest) (`arm64-v8a` for almost all current phones; `armeabi-v7a`, `x86`, or `x86_64` if needed) and install it on an Android 10+ phone. After that first install, SolarX checks GitHub on startup and can update itself.
 2. Connect the phone to the same Wi-Fi network as the inverter's Pocket WiFi dongle. You can also join the dongle's own access point, where it is reachable at `192.168.10.10`.
 3. Enter the dongle's IP address and the serial number printed on its label, then tap **Connect locally**.
 4. Allow notifications if you want grid-import alerts and poll-interval validation notices (Android 13+).
@@ -161,7 +162,7 @@ CI runs these plus a debug build on every push and pull request; CodeQL scans we
 
 ## Releases
 
-Releases follow [Semantic Versioning](https://semver.org/) and are listed in the [changelog](CHANGELOG.md). Pushing a tag such as `v1.3.0` runs the [release workflow](.github/workflows/release.yml), which runs the checks, builds a minified release APK signed with the project key (repository secrets) and attaches it to a GitHub release. Release notes are extracted automatically from the matching `CHANGELOG.md` section.
+Releases follow [Semantic Versioning](https://semver.org/) and are listed in the [changelog](CHANGELOG.md). Pushing a tag such as `v1.4.0` runs the [release workflow](.github/workflows/release.yml), which runs the checks, builds minified per-ABI APKs signed with the project key (repository secrets), writes `SHA256SUMS.txt`, and attaches them to a GitHub release. Release notes are extracted automatically from the matching `CHANGELOG.md` section.
 
 ## Contributing
 
