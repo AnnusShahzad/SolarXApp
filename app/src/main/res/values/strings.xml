@@ -37,6 +37,7 @@
     <string name="home_load">Home load</string>
     <string name="to_grid">Exporting</string>
     <string name="from_grid">Importing</string>
+    <string name="grid_idle">Idle</string>
     <string name="from_solar">Solar PV</string>
     <string name="watts">%1$d W</string>
     <string name="today_yield">Daily yield</string>
@@ -57,12 +58,14 @@
     <string name="cd_flow_node">%1$s, %2$s, open telemetry</string>
     <string name="flow_export">Export</string>
     <string name="flow_import">Import</string>
+    <string name="flow_eps">EPS</string>
     <string name="flow_charge">Charge</string>
     <string name="flow_discharge">Discharge</string>
     <string name="flow_idle">Idle</string>
     <string name="home_summary_export">Net %1$s exporting</string>
     <string name="home_summary_import">Importing %1$s</string>
     <string name="home_summary_balanced">Grid exchange idle</string>
+    <string name="home_summary_eps">EPS backup · islanded from grid</string>
     <string name="home_summary_battery">Battery %1$d%% · %2$s°C</string>
     <string name="home_summary_battery_soc">Battery %1$d%%</string>
 
@@ -83,6 +86,7 @@
     <string name="label_battery_discharging">Discharging</string>
     <string name="label_battery_idle">Idle</string>
     <string name="label_grid_exchange">Meter exchange</string>
+    <string name="details_eps_islanded">Islanded · grid disconnected</string>
     <string name="label_inverter_ac">Inverter AC output</string>
     <string name="label_model">Model family</string>
     <string name="label_type_id">Inverter type</string>

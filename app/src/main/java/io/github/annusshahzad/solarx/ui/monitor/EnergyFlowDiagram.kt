@@ -93,7 +93,7 @@ internal fun resolveActiveTracks(
 ): List<ActiveTrack> {
     val solarW = snapshot.solarW.coerceAtLeast(0)
     val batteryW = if (snapshot.hasBattery) snapshot.batteryW else 0
-    val gridExchangeW = snapshot.displayedGridW
+    val gridExchangeW = if (snapshot.isEps) 0 else snapshot.displayedGridW
     val loadW = snapshot.displayedLoadW
 
     return buildList {
@@ -250,6 +250,7 @@ fun EnergyFlowDiagram(
                 FlowNodeSlot(
                     label = stringResource(R.string.grid),
                     caption = when {
+                        snapshot.isEps -> stringResource(R.string.flow_eps)
                         snapshot.displayedGridW > 0 -> stringResource(R.string.flow_export)
                         snapshot.displayedGridW < 0 -> stringResource(R.string.flow_import)
                         else -> stringResource(R.string.flow_idle)

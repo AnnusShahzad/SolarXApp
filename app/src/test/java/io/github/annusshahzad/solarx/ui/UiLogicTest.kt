@@ -4,6 +4,7 @@ import io.github.annusshahzad.solarx.data.GridAlert
 import io.github.annusshahzad.solarx.data.InverterReading
 import io.github.annusshahzad.solarx.data.InverterSnapshot
 import io.github.annusshahzad.solarx.ui.login.LoginError
+import io.github.annusshahzad.solarx.ui.login.typedLoginSerial
 import io.github.annusshahzad.solarx.ui.login.validateLogin
 import io.github.annusshahzad.solarx.data.PowerSample
 import io.github.annusshahzad.solarx.ui.monitor.MonitorUiState
@@ -12,6 +13,7 @@ import io.github.annusshahzad.solarx.ui.monitor.UnitFormatter
 import io.github.annusshahzad.solarx.data.SettingsRepository
 import io.github.annusshahzad.solarx.ui.monitor.parsePollIntervalMs
 import io.github.annusshahzad.solarx.ui.monitor.parseThreshold
+import io.github.annusshahzad.solarx.ui.monitor.remainingPollDelayMs
 import io.github.annusshahzad.solarx.ui.monitor.resolveActiveTracks
 import io.github.annusshahzad.solarx.ui.monitor.signedPowerScale
 import io.github.annusshahzad.solarx.ui.theme.ThemeMode
@@ -31,6 +33,14 @@ class UiLogicTest {
         assertEquals(LoginError.InvalidAddress, validateLogin(host = "192.168.10.10/x", serial = "SABC"))
         assertNull(validateLogin(host = "192.168.10.10", serial = "SABC"))
         assertNull(validateLogin(host = "https://192.168.100.13", serial = "SSFRXPLCGL"))
+        assertNull(validateLogin(host = "192.168.100.13", serial = "Test1234"))
+    }
+
+    @Test
+    fun `password serial keeps mixed case as typed`() {
+        assertEquals("Test1234", typedLoginSerial("Test1234"))
+        assertEquals("ssFrXpLcGl", typedLoginSerial("ssFrXpLcGl"))
+        assertEquals("ABC", typedLoginSerial("ABC"))
     }
 
     @Test
@@ -109,5 +119,31 @@ class UiLogicTest {
     fun `monitor state carries theme mode`() {
         assertEquals(ThemeMode.SYSTEM, MonitorUiState().themeMode)
         assertEquals(ThemeMode.DARK, MonitorUiState(themeMode = ThemeMode.DARK).themeMode)
+    }
+
+    @Test
+    fun `poll delay keeps a 500 ms cadence and does not add extra wait after a slow read`() {
+        assertEquals(380L, remainingPollDelayMs(elapsedMs = 120L, intervalMs = 500))
+        assertEquals(0L, remainingPollDelayMs(elapsedMs = 500L, intervalMs = 500))
+        assertEquals(0L, remainingPollDelayMs(elapsedMs = 740L, intervalMs = 500))
+    }
+
+    @Test
+    fun `EPS snapshot never reports grid export or import`() {
+        val eps = InverterSnapshot(
+            isEps = true,
+            showFeedinData = false,
+            feedInW = 1_800,
+            gridW = 950,
+            loadW = 950,
+            modeCategory = io.github.annusshahzad.solarx.data.ModeCategory.EPS,
+        )
+        assertEquals(0, eps.displayedGridW)
+        assertEquals(0, eps.gridExportW)
+        assertEquals(0, eps.gridImportW)
+        assertFalse(MonitorUiState(snapshot = eps, gridAlert = GridAlert(enabled = true, thresholdW = 1)).isGridAlertActive)
+
+        val tracks = resolveActiveTracks(eps.copy(solarW = 1_200, batteryW = -400))
+        assertFalse(tracks.any { it.id == TrackId.SOLAR_GRID || it.id == TrackId.BATTERY_GRID })
     }
 }

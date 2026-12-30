@@ -45,6 +45,9 @@ fun validateLogin(host: String, serial: String): LoginError? = when {
     else -> null
 }
 
+/** Keeps the user-typed password/serial unchanged, including letter case. */
+fun typedLoginSerial(input: String): String = input
+
 class LoginViewModel(
     private val client: InverterClient,
     private val settings: SettingsRepository,
@@ -64,7 +67,7 @@ class LoginViewModel(
 
     fun onHostChange(host: String) = _uiState.update { it.copy(host = host, error = null) }
 
-    fun onSerialChange(serial: String) = _uiState.update { it.copy(serial = serial.uppercase(), error = null) }
+    fun onSerialChange(serial: String) = _uiState.update { it.copy(serial = typedLoginSerial(serial), error = null) }
 
     fun login() {
         val state = _uiState.value

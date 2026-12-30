@@ -120,4 +120,29 @@ class InverterCatalogTest {
         assertNotNull(catalog.faultDescription(102, 1))
         assertEquals("Isolation Fault", catalog.faultDescription(102, 1))
     }
+
+    @Test
+    fun `EPS mode does not treat leftover feed-in or EPS watts as grid export`() {
+        val catalog = loadCatalog()
+        for (mode in listOf(6, 7)) {
+            val regs = IntArray(100)
+            regs[2] = 420      // GridAPower
+            regs[12] = mode    // EPS check / EPS mode
+            regs[29] = 18_000  // feedInPower = +1800 W leftover meter export
+            regs[30] = 0
+            regs[41] = 2300    // EPSAVoltage
+            regs[42] = 15      // EPSACurrent
+            regs[43] = 950     // EPSAPower
+
+            val snap = catalog.decodeSnapshot(regs, inverterType = 102)
+            assertTrue(snap.isEps)
+            assertEquals(ModeCategory.EPS, snap.modeCategory)
+            assertEquals(1_800, snap.feedInW)
+            assertEquals(950, snap.gridW)
+            assertEquals(0, snap.displayedGridW)
+            assertEquals(0, snap.gridExportW)
+            assertEquals(0, snap.gridImportW)
+            assertFalse(snap.showFeedinData)
+        }
+    }
 }
