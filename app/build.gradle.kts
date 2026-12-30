@@ -29,6 +29,19 @@ android {
         }
     }
 
+    androidResources {
+        localeFilters += listOf("en")
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     signingConfigs {
         // Release builds are signed with the keystore from the environment when it is provided
         // (see .github/workflows/release.yml), and with the debug key otherwise so that a
@@ -65,10 +78,20 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/*.version",
+                "META-INF/*.kotlin_module",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/DEPENDENCIES",
+                "kotlin-tooling-metadata.json",
+                "DebugProbesKt.bin",
+            )
         }
     }
 }
