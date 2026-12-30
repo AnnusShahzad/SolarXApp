@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
+GitHub self-update, per-ABI APKs, saved-credential session recovery, millisecond polling, and EPS grid-export fix.
+
+### Added
+- Startup check against GitHub Releases that downloads the matching ABI APK, resumes interrupted downloads, verifies SHA-256, and stays silent when the phone has no internet.
+- Per-ABI release APKs for `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`, plus `SHA256SUMS.txt`.
+
+### Changed
+- The password/serial field keeps the characters and letter case the user typed.
+- An expired local session re-logins once with the saved credentials instead of asking the user to sign in again.
+- Real-time polling uses a fixed millisecond cadence and publishes each snapshot before history is written.
+- Release APKs are split by ABI and ship subset Inter fonts so each download is smaller.
+- README install and release instructions describe the per-ABI APKs and startup self-update.
+
+### Fixed
+- EPS / islanded mode no longer labels leftover meter or backup watts as Export to Grid.
+
 ## [1.3.0] - 2026-12-18
 
 Precision Energy Instrument redesign, richer local protocols, History tab, typed poll interval, and grid-import notifications with alarm sound.
@@ -89,7 +107,8 @@ First public release.
 - Release builds are minified with R8, reducing the APK from 19.8 MB to about 2.3 MB.
 - The saved serial number is excluded from backups and device transfers.
 
-[Unreleased]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/AnnusShahzad/SolarXApp/compare/v1.0.0...v1.1.0
